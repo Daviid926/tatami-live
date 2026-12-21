@@ -28,7 +28,7 @@ Sin cuentas. Sin suscripciones. Sin dependencias. Lo arrancas con un doble clic.
 | 📺 **Pantalla en vivo** | Abre una URL en otra tablet, móvil o TV y ve el combate en tiempo real, con el ganador al terminar. |
 | ✎ **Edición del cuadro** | Pulsa un luchador y luego otro para intercambiarlos de sitio, aunque ya haya combates jugados en otras zonas. |
 | 🗂️ **Varios torneos a la vez** | Cada torneo es un archivo `.json` en la carpeta `torneos/`. Cambias de uno a otro desde un selector. |
-| 🥇 **Podio automático** | Oro, plata y dos bronces en eliminatoria; top 3 en todos contra todos. |
+| 🥇 **Podio automático** | Oro, plata y bronce. En eliminatoria puedes elegir entre dos bronces (perdedores de semifinal) o un **combate por el bronce**; en todos contra todos, el top 3. |
 | 🔒 **PIN opcional** | Protege la creación y edición; cualquiera puede *ver* el cuadro en modo público. |
 
 ## 📸 Capturas
@@ -68,7 +68,7 @@ Tatami Live en marcha (sin PIN)
 ## 🧭 Cómo se usa en un torneo
 
 1. **Crea el torneo** con *+ Nuevo torneo*.
-2. **Crea categorías** con *+ Nueva categoría*: nombre, formato, duración y la lista de luchadores (`Nombre, Club`, uno por línea). El cuadro se sortea al instante.
+2. **Crea categorías** con *+ Nueva categoría*: nombre, formato, duración, si quieres **combate por el bronce** (los dos perdedores de semifinal combaten entre sí; mínimo 4 luchadores) y la lista de luchadores (`Nombre, Club`, uno por línea). El cuadro se sortea al instante.
 3. **Ajusta el sorteo** si hace falta: *✎ Editar cuadro* → clic en un luchador → clic en otro. También puedes *Sortear de nuevo* mientras no se haya jugado nada.
 4. **Combate**: en el cuadro o en *Próximos combates*, pulsa **Combatir ▶**. Se abre el marcador con los dos luchadores ya cargados.
 5. **Termina el combate**: elige ganador y motivo (puntos, sumisión, descalificación, walkover, no show, decisión; en todos contra todos también empate). Confirma y pasa al siguiente combate o vuelve al cuadro.
@@ -203,7 +203,7 @@ Todas las rutas devuelven JSON. Las que modifican datos requieren la cabecera `x
 
 ## ⚠️ Limitaciones actuales
 
-- Solo eliminatoria directa y todos contra todos: **no hay doble eliminación ni repesca** (los dos bronces salen de los perdedores de semifinal).
+- Solo eliminatoria directa y todos contra todos: **no hay doble eliminación ni repesca** (sin combate por el bronce, los dos bronces salen de los perdedores de semifinal).
 - El sorteo no separa luchadores del mismo club.
 - No se pueden editar nombres ni clubes de un luchador una vez creada la categoría (sí intercambiarlos de posición).
 - Pensado para uso en una red local; si lo expones a internet, activa `TORNEO_PIN` y ponlo detrás de HTTPS.

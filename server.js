@@ -104,13 +104,22 @@ function build(cat) {
     rounds[0].forEach(m => {
       if (!m.a !== !m.b) { m.bye = true; m.done = true; m.winner = m.a || m.b; m.reason = 'BYE'; advance(rounds, m); }
     });
+    // Combate por el bronce: los perdedores de las semifinales combaten entre sí (misma ronda que la final)
+    if (cat.bronze && ids.length >= 4) {
+      const bz = mk(total - 1, 1, null, null, 'Bronce'); bz.bronze = true;
+      rounds[total - 1].push(bz);
+    }
   }
   cat.rounds = rounds;
   number(cat);
 }
 function number(cat) {
   let n = 0;
-  cat.rounds.flat().forEach(m => { m.num = m.bye ? 0 : ++n; });
+  cat.rounds.forEach((r, ri) => {
+    // el combate por el bronce se numera antes que la final
+    const arr = cat.format === 'elim' && cat.bronze && ri === cat.rounds.length - 1 && r.length > 1 ? [r[1], r[0]] : r;
+    arr.forEach(m => { m.num = m.bye ? 0 : ++n; });
+  });
 }
 
 const cleanSide = s => ({ pts: int(s && s.pts), adv: int(s && s.adv), pen: int(s && s.pen) });
@@ -132,18 +141,24 @@ function setResult(cat, m, b) {
   m.score = cleanScore(b.score);
   m.done = true;
   m.at = Date.now();
-  if (cat.format === 'elim') advance(cat.rounds, m);
+  if (cat.format === 'elim') {
+    advance(cat.rounds, m);
+    if (cat.bronze && m.round === cat.rounds.length - 2) {
+      const bz = cat.rounds[cat.rounds.length - 1][1];
+      bz[m.idx % 2 ? 'b' : 'a'] = m.winner === m.a ? m.b : m.a;
+    }
+  }
 }
 function reopen(cat, m) {
   if (m.bye) throw err(400, 'Un BYE no se puede reabrir');
   if (!m.done) throw err(400, 'El combate no tiene resultado');
   if (cat.format === 'elim') {
     const nx = cat.rounds[m.round + 1];
-    if (nx) {
-      const t = nx[m.idx >> 1];
-      if (t.done) throw err(409, 'El siguiente combate ya se ha jugado: reábrelo primero');
-      t[m.idx % 2 ? 'b' : 'a'] = null;
-    }
+    const bz = cat.bronze && m.round === cat.rounds.length - 2 ? cat.rounds[cat.rounds.length - 1][1] : null;
+    if (nx && nx[m.idx >> 1].done) throw err(409, 'El siguiente combate ya se ha jugado: reábrelo primero');
+    if (bz && bz.done) throw err(409, 'El combate por el bronce ya se ha jugado: reábrelo primero');
+    if (nx) nx[m.idx >> 1][m.idx % 2 ? 'b' : 'a'] = null;
+    if (bz) bz[m.idx % 2 ? 'b' : 'a'] = null;
   }
   m.done = false; m.winner = null; m.reason = null; m.score = null; delete m.at;
 }
@@ -278,7 +293,7 @@ async function api(req, res, p) {
       .filter(a => a.name);
     if (athletes.length < 2) throw err(400, 'Hacen falta al menos 2 luchadores');
     if (athletes.length > 128) throw err(400, 'Máximo 128 luchadores por categoría');
-    const cat = { id: uid(), name, format: b.format === 'rr' ? 'rr' : 'elim', duration: Math.min(30, Math.max(1, +b.duration || 5)), athletes, rounds: [] };
+    const cat = { id: uid(), name, format: b.format === 'rr' ? 'rr' : 'elim', bronze: b.format !== 'rr' && !!b.bronze && athletes.length >= 4, duration: Math.min(30, Math.max(1, +b.duration || 5)), athletes, rounds: [] };
     build(cat);
     t.categories.push(cat);
     persist(t); return send(res, 200, { ok: true, id: cat.id });

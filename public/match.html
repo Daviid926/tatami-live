@@ -325,7 +325,7 @@ dialog h2{margin:0 0 12px;font-weight:500}
   }
   function nextMatch(S){
     var c=S.categories.find(function(x){return x.id===CID});
-    function ready(cc){return cc.rounds.reduce(function(a,r){return a.concat(r)},[]).filter(function(m){return!m.done&&m.a&&m.b}).sort(function(x,y){return x.round-y.round||x.idx-y.idx})}
+    function ready(cc){return cc.rounds.reduce(function(a,r){return a.concat(r)},[]).filter(function(m){return!m.done&&m.a&&m.b}).sort(function(x,y){return x.round-y.round||(y.bronze?1:0)-(x.bronze?1:0)||x.idx-y.idx})}
     var same=c?ready(c):[];
     if(same.length)return{c:CID,m:same[0].id};
     for(var i=0;i<S.categories.length;i++){var r=ready(S.categories[i]);if(r.length)return{c:S.categories[i].id,m:r[0].id}}

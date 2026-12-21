@@ -110,6 +110,12 @@ dialog textarea{min-height:170px;font-family:ui-monospace,Menlo,monospace;font-s
 .pl.pk{outline:3px solid var(--accent)!important;outline-offset:-3px;background:#2a2500}
 .editbar{background:#2a2500;border:1px solid var(--accent);color:var(--accent);border-radius:5px;padding:9px 12px;margin-bottom:14px;font-size:15px}
 header select.b{max-width:260px;border:0;font-family:inherit;text-transform:none}
+.col{position:relative}
+.bz{position:absolute;left:0;right:0;bottom:0}
+.col .bz .m::before{display:none!important}
+.bracket.hasb{min-height:640px}
+.chk{display:flex;gap:10px;align-items:flex-start;margin-top:14px;font-size:15px;color:#ddd;line-height:1.25;cursor:pointer}
+.chk input{margin-top:3px;accent-color:var(--accent);width:18px;height:18px;flex:none}
 body.view .admin{display:none!important}
 @media (max-width:860px){.layout{grid-template-columns:1fr}.ch h1{font-size:28px}header input{font-size:24px}}
 @media print{header .b,aside,.acts,.mf .go{display:none!important}.layout{display:block}body{background:#fff}}
@@ -145,6 +151,7 @@ body.view .admin{display:none!important}
         <select id="cfmt"><option value="elim">Eliminatoria directa</option><option value="rr">Todos contra todos</option></select></div>
       <div><label class="fl" for="cdur">Duración (min)</label><input type="number" id="cdur" min="1" max="30" value="5"></div>
     </div>
+    <label class="chk" id="lbronze"><input type="checkbox" id="cbronze" checked><span>Combate por el bronce: los dos perdedores de semifinal combaten entre sí por el 3.er puesto (mínimo 4 luchadores).</span></label>
     <label class="fl" for="cath">Luchadores (uno por línea: Nombre, Club)</label>
     <textarea id="cath" placeholder="Rafael Costa, Grounded BJJ&#10;Anna Lindqvist, Scandinavian BJJ&#10;..."></textarea>
     <div class="hint">Se sortea el cuadro automáticamente. Si no es potencia de 2, se reparten los BYE.</div>
@@ -208,13 +215,14 @@ function podium(cat){
   if(cat.format==='rr'){standings(cat).slice(0,3).forEach(function(s,i){out.push({pos:i+1,a:s.a})});return out}
   var fin=cat.rounds[cat.rounds.length-1][0];
   out.push({pos:1,a:ath(cat,fin.winner)});out.push({pos:2,a:ath(cat,fin.winner===fin.a?fin.b:fin.a)});
-  if(cat.rounds.length>=2)cat.rounds[cat.rounds.length-2].forEach(function(m){if(!m.bye)out.push({pos:3,a:ath(cat,m.winner===m.a?m.b:m.a)})});
+  if(cat.bronze){var bz=cat.rounds[cat.rounds.length-1].filter(function(m){return m.bronze})[0];if(bz)out.push({pos:3,a:ath(cat,bz.winner)})}
+  else if(cat.rounds.length>=2)cat.rounds[cat.rounds.length-2].forEach(function(m){if(!m.bye)out.push({pos:3,a:ath(cat,m.winner===m.a?m.b:m.a)})});
   return out;
 }
 function queueItems(){
   var q=[];for(var ci=0;ci<S.categories.length;ci++){var c=S.categories[ci];
     allM(c).forEach(function(m){if(!m.done&&m.a&&m.b)q.push({c:c,m:m,ci:ci})})}
-  return q.sort(function(x,y){return x.m.round-y.m.round||x.ci-y.ci||x.m.idx-y.m.idx});
+  return q.sort(function(x,y){return x.m.round-y.m.round||x.ci-y.ci||(y.m.bronze?1:0)-(x.m.bronze?1:0)||x.m.idx-y.m.idx});
 }
 
 function editable(cat,m){if(!edit||VIEW)return false;if(cat.format==='rr')return!m.done;return m.round===0&&!(m.done&&!m.bye)}
@@ -260,7 +268,7 @@ function renderMain(){
   if(!cat&&S.categories.length){sel=S.categories[0].id;cat=S.categories[0]}
   if(!cat){$('#main').innerHTML='<div class="welcome"><b>Sin categorías</b>'+(VIEW?'El organizador todavía no ha creado el cuadro.':'Crea la primera categoría para sortear el cuadro y empezar a combatir.')+'</div>';return}
   var p=progress(cat),pd=podium(cat);
-  var h='<div class="ch"><div><h1>'+esc(cat.name)+'</h1><div class="meta">'+(cat.format==='rr'?'Todos contra todos':'Eliminatoria directa')+' · '+cat.athletes.length+' luchadores · '+cat.duration+' min · '+p.done+'/'+p.total+' combates</div></div><span class="sp"></span>'+
+  var h='<div class="ch"><div><h1>'+esc(cat.name)+'</h1><div class="meta">'+(cat.format==='rr'?'Todos contra todos':'Eliminatoria directa')+' · '+cat.athletes.length+' luchadores · '+cat.duration+' min'+(cat.bronze?' · con bronce':'')+' · '+p.done+'/'+p.total+' combates</div></div><span class="sp"></span>'+
     (VIEW?'':'<span class="admin"><button class="b sm'+(edit?' pri':'')+'" data-act="edit">'+(edit?'✓ Terminar edición':'✎ Editar cuadro')+'</button> <button class="b sm" data-act="reshuffle">Sortear de nuevo</button> <button class="b sm danger" data-act="delcat">Eliminar</button></span>')+'</div>';
   if(edit&&!VIEW)h+='<div class="editbar">Modo edición: pulsa un luchador y luego otro para intercambiarlos'+(cat.format==='rr'?' (solo si aún no han combatido).':' de sitio. También puedes mover a una posición BYE. Solo cuentan los combates de primera ronda que aún no se han jugado.')+'</div>';
   if(pd){
@@ -273,8 +281,10 @@ function renderMain(){
     h+='<div class="box" style="max-width:660px"><h2>Clasificación</h2><table class="st"><tr><th>#</th><th>Luchador</th><th>V</th><th>D</th><th>E</th><th>Pts +/−</th><th>Vent.</th><th>Pen.</th></tr>'+
       s.map(function(x,i){return '<tr><td>'+(i+1)+'</td><td>'+esc(x.a.name)+'</td><td>'+x.w+'</td><td>'+x.l+'</td><td>'+x.d+'</td><td>'+x.pf+'–'+x.pa+'</td><td>'+x.adv+'</td><td>'+x.pen+'</td></tr>'}).join('')+'</table></div>';
   }else{
-    h+='<div class="scroll"><div class="bracket">'+cat.rounds.map(function(r){
-      return '<div class="col"><h3>'+esc(r[0].label)+'</h3><div class="list">'+r.map(function(m){return '<div class="mw">'+card(cat,m)+'</div>'}).join('')+'</div></div>';
+    h+='<div class="scroll"><div class="bracket'+(cat.bronze?' hasb':'')+'">'+cat.rounds.map(function(r,ri){
+      var bz=ri===cat.rounds.length-1&&cat.bronze?r.filter(function(m){return m.bronze})[0]:null;
+      return '<div class="col"><h3>'+esc(r[0].label)+'</h3><div class="list">'+r.filter(function(m){return!m.bronze}).map(function(m){return '<div class="mw">'+card(cat,m)+'</div>'}).join('')+'</div>'+
+        (bz?'<div class="bz"><h3>Combate por el bronce</h3>'+card(cat,bz)+'</div>':'')+'</div>';
     }).join('')+'</div></div>';
   }
   $('#main').innerHTML=h;
@@ -337,12 +347,13 @@ $('#obsbtn').addEventListener('click',function(){
   try{navigator.clipboard.writeText(url).then(ok,function(){prompt('Copia esta URL para OBS:',url)})}catch(e){prompt('Copia esta URL para OBS:',url)}
 });
 $('#newcat').addEventListener('click',function(){if(!T){toast('Crea primero un torneo');return}$('#dnew').showModal()});
+$('#cfmt').addEventListener('change',function(){$('#lbronze').style.display=this.value==='elim'?'flex':'none'});
 $('#cnew-x').addEventListener('click',function(){$('#dnew').close()});
 $('#fnew').addEventListener('submit',function(e){
   var athletes=$('#cath').value.split('\n').map(function(l){return l.trim()}).filter(Boolean).map(function(l){
     var p=l.split(/[,;\t]/);return{name:p.shift().trim(),club:p.join(', ').trim()}});
   e.preventDefault();
-  api('POST','/api/cat',{name:$('#cname').value,format:$('#cfmt').value,duration:+$('#cdur').value,athletes:athletes}).then(function(r){
+  api('POST','/api/cat',{name:$('#cname').value,format:$('#cfmt').value,duration:+$('#cdur').value,bronze:$('#cfmt').value==='elim'&&$('#cbronze').checked,athletes:athletes}).then(function(r){
     $('#dnew').close();$('#cname').value='';$('#cath').value='';sel=r.id;location.hash=sel;return load();
   }).catch(function(er){toast(er.message)});
 });
