@@ -1,0 +1,7 @@
+node_modules/
+torneos/
+data.json
+data.json.migrado
+*.tmp
+.DS_Store
+Thumbs.db

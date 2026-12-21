@@ -1,0 +1,10 @@
+{
+  "name": "tatami-live",
+  "version": "1.0.0",
+  "description": "Cuadros, marcador y pantalla en vivo para torneos privados de Brazilian Jiu-Jitsu. Sin dependencias.",
+  "main": "server.js",
+  "scripts": { "start": "node server.js" },
+  "engines": { "node": ">=16" },
+  "keywords": ["bjj", "jiu-jitsu", "brazilian-jiu-jitsu", "tournament", "bracket", "scoreboard", "nodejs"],
+  "license": "AGPL-3.0-only"
+}
