@@ -24,6 +24,7 @@ Sin cuentas. Sin suscripciones. Sin dependencias. Lo arrancas con un doble clic.
 | ➡️ **El ganador avanza solo** | Al terminar un combate, el ganador pasa a la siguiente ronda sin tocar nada. |
 | ⏱️ **Marcador de combate** | Puntos (+2/+3/+4), ventajas, penalizaciones, stalling, cronómetro, deshacer y cambio de lados. |
 | 🔴🔵 **Rojo y azul** | Cada lado tiene su color, personalizable. Al cambiar de lado, los luchadores intercambian colores. |
+| 🎥 **Overlay para OBS** | Presentación de 3 s al seleccionar el combate y marcador inferior transparente en directo. |
 | 📺 **Pantalla en vivo** | Abre una URL en otra tablet, móvil o TV y ve el combate en tiempo real, con el ganador al terminar. |
 | ✎ **Edición del cuadro** | Pulsa un luchador y luego otro para intercambiarlos de sitio, aunque ya haya combates jugados en otras zonas. |
 | 🗂️ **Varios torneos a la vez** | Cada torneo es un archivo `.json` en la carpeta `torneos/`. Cambias de uno a otro desde un selector. |
@@ -94,9 +95,41 @@ Todos los dispositivos deben estar en la **misma red** que el ordenador que ejec
 | Organizador (cuadros, marcador) | `http://IP-DEL-PC:3000` |
 | Público, solo lectura | `http://IP-DEL-PC:3000/?view=1&t=ID-DEL-TORNEO` (botón *Vista pública*) |
 | Pantalla en vivo del torneo | `http://IP-DEL-PC:3000/live?t=ID-DEL-TORNEO` (botón *📺 Pantalla en vivo*) |
+| Overlay para OBS | `http://IP-DEL-PC:3000/overlay?t=ID-DEL-TORNEO` (botón *🎥 Overlay OBS*) |
 | Pantalla en vivo de un combate concreto | Enlace *Pantalla en vivo ↗* dentro del marcador (útil con varios tatamis) |
 
 **Dos tatamis:** cada operador puntúa desde su móvil o tablet; cada pantalla usa el enlace del combate que quiere mostrar.
+
+## 🎥 Overlay para OBS
+
+Tatami Live incluye un **overlay transparente** para retransmitir los combates con OBS (o cualquier software que admita fuentes de navegador).
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/overlay-intro.png" alt="Tarjeta de presentación del combate"><br><sub><b>1.</b> Al seleccionar el combate: tarjeta de presentación durante 3 s.</sub></td>
+    <td width="50%"><img src="docs/overlay-marcador.png" alt="Marcador inferior"><br><sub><b>2.</b> Después: marcador en la parte inferior, en directo.</sub></td>
+  </tr>
+</table>
+
+**Cómo añadirlo en OBS**
+
+1. En la app pulsa **🎥 Overlay OBS**: copia la URL del torneo (`http://IP-DEL-PC:3000/overlay?t=ID-DEL-TORNEO`).
+2. En OBS: *Fuentes → + → Navegador*. Pega la URL, tamaño **1920 × 1080** y deja el fondo transparente (el CSS por defecto de OBS ya lo hace).
+3. Colócala encima de tu cámara. Cuando el operador abre un combate en el marcador, el overlay muestra la presentación **3 segundos** y después el marcador con puntos, ventajas, penalizaciones, stalling y reloj. Al terminar el combate muestra el ganador unos segundos y se oculta solo.
+
+El overlay se ve más grande o más pequeño según el tamaño de la fuente: está diseñado a 1920×1080 y se escala solo.
+
+| Parámetro | Ejemplo | Qué hace |
+|---|---|---|
+| `t` | `?t=ab12cd34` | Torneo (obligatorio) |
+| `c`, `m` | `&c=…&m=…` | Limita el overlay a una categoría o a un combate concreto (útil con varios tatamis; el marcador tiene un enlace *Overlay OBS ↗* ya preparado) |
+| `intro` | `&intro=5` | Segundos de la tarjeta de presentación (`0` para quitarla). Por defecto `3` |
+| `end` | `&end=10` | Segundos que se muestra el ganador (`0` para quitarlo). Por defecto `8` |
+| `dim` | `&dim=0` | Quita el oscurecimiento del fondo durante la presentación |
+| `demo` | `?demo&bg=1` | Ciclo de demostración con datos falsos, sin necesidad de un combate real. Sirve para preparar la escena |
+| `bg` | `&bg=1` | Pinta un fondo de prueba para verlo en un navegador normal |
+
+Si recargas la fuente de OBS a mitad de un combate, el overlay salta directamente al marcador, sin repetir la presentación.
 
 ## ⚙️ Configuración
 
@@ -129,7 +162,8 @@ tatami-live/
 ├── public/
 │   ├── index.html     # Cuadros, categorías, cola de combates, edición
 │   ├── match.html     # Marcador de combate (operador)
-│   └── live.html      # Pantalla en vivo (espectadores)
+│   ├── live.html      # Pantalla en vivo (espectadores)
+│   └── overlay.html   # Overlay transparente para OBS
 ├── docs/              # Capturas del README
 └── torneos/           # Se crea sola: un .json por torneo
 ```

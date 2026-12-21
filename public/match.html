@@ -131,6 +131,7 @@ dialog h2{margin:0 0 12px;font-weight:500}
         <button data-a="resetfight">Reiniciar combate</button><button data-a="end">Terminar combate</button>
         <a href="/" id="back">← Volver al cuadro</a>
         <a href="/live" id="livelink" target="_blank">Pantalla en vivo ↗</a>
+        <a href="/overlay" id="obslink" target="_blank">Overlay OBS ↗</a>
         <div class="fcs"><label><input type="color" id="fc0" aria-label="Color lado superior"><span id="fl0">Luchador 1</span></label><label><input type="color" id="fc1" aria-label="Color lado inferior"><span id="fl1">Luchador 2</span></label><span id="livest" style="margin-left:auto;font-size:12px;text-transform:uppercase;color:#888;cursor:pointer">… conectando</span></div>
       </div>
     </div>
@@ -371,6 +372,7 @@ dialog h2{margin:0 0 12px;font-weight:500}
     try{var l=JSON.parse(localStorage.getItem(LK));if(l&&l.P){P=l.P;sides=l.sides||[0,1];time=l.time;hist=l.hist||[];P.forEach(function(p){p.stOn=false})}}catch(e){}
     if(S.pinRequired&&!localStorage.getItem(PIN_KEY)){var pp=prompt('PIN de organizador (necesario para guardar resultados y emitir en vivo)');if(pp)localStorage.setItem(PIN_KEY,pp)}
     $('#livelink').href='/live?t='+T+'&c='+CID+'&m='+MID;
+    $('#obslink').href='/overlay?t='+T+'&c='+CID+'&m='+MID;
     fillNames();update();
   }).catch(function(){msg('Sin conexión','No se pudo cargar el combate desde el servidor.','','Reintentar');});
   try{if(navigator.wakeLock)navigator.wakeLock.request('screen').catch(function(){})}catch(e){}

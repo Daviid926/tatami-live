@@ -254,10 +254,13 @@ async function api(req, res, p) {
     if (mt.done || !mt.a || !mt.b) throw err(409, 'Combate no activo');
     const th = b.theme || {}, D = { lead: '#fdd835', leadtext: '#1b8a3a', trail: '#000000', trailtext: '#ffffff', adv: '#2ecc71', pen: '#e53935', stall: '#b8960b', accent: '#fdd835', bg: '#1c1c1c' };
     const theme = {}; for (const k in D) theme[k] = ncol(th[k], D[k]);
-    const q = { t: t.id, c: cat.id, m: mt.id, updated: Date.now(), title: t.title, cat: cat.name, round: mt.label, num: mt.num,
+    const key = t.id + '|' + cat.id + '|' + mt.id, now = Date.now(), prev = lives.get(key);
+    // 'since' = momento en que se seleccionó el combate (se conserva mientras siga habiendo actividad)
+    const since = prev && now - prev.updated < 30000 ? prev.since : now;
+    const q = { t: t.id, c: cat.id, m: mt.id, updated: now, since, dur: cat.duration * 60, title: t.title, cat: cat.name, round: mt.label, num: mt.num,
       time: nint(b.time, 36000), running: !!b.running, stdur: nint(b.stdur, 120) || 20, theme,
       rows: [0, 1].map(i => { const r = (b.rows || [])[i] || {}; return { name: nstr(r.name, 60), club: nstr(r.club, 60), pts: nint(r.pts, 999), adv: nint(r.adv, 99), pen: nint(r.pen, 99), st: nint(r.st, 120), stOn: !!r.stOn, color: ncol(r.color, i ? '#1565c0' : '#d32f2f') }; }) };
-    lives.set(t.id + '|' + cat.id + '|' + mt.id, q);
+    lives.set(key, q);
     broadcastLive(q);
     return send(res, 200, { ok: true });
   }
@@ -300,11 +303,13 @@ async function api(req, res, p) {
     const cat = getCat(t, m[1]), mt = findMatch(cat, m[2]);
     if (m[3] === 'result') {
       setResult(cat, mt, await parseBody(req));
-      lives.delete(t.id + '|' + cat.id + '|' + mt.id);
+      const lkey = t.id + '|' + cat.id + '|' + mt.id, last = lives.get(lkey);
+      lives.delete(lkey);
       const A = cat.athletes.find(a => a.id === mt.a), B = cat.athletes.find(a => a.id === mt.b);
       const W = mt.winner && (mt.winner === mt.a ? A : B);
       broadcastLive({ t: t.id, c: cat.id, m: mt.id, ended: true, title: t.title, cat: cat.name, round: mt.label,
-        names: [A.name, B.name], winner: W ? { name: W.name, club: W.club } : null, reason: mt.reason, score: mt.score });
+        names: [A.name, B.name], winner: W ? { name: W.name, club: W.club } : null, reason: mt.reason, score: mt.score,
+        rows: last ? last.rows : null });
     } else reopen(cat, mt);
     persist(t); return send(res, 200, { ok: true });
   }
@@ -316,6 +321,7 @@ function serveStatic(res, p) {
   if (p === '/') p = '/index.html';
   if (p === '/match') p = '/match.html';
   if (p === '/live') p = '/live.html';
+  if (p === '/overlay') p = '/overlay.html';
   const f = path.join(PUB, path.normalize(decodeURIComponent(p)));
   if (!f.startsWith(PUB + path.sep)) return send(res, 403, { error: 'Prohibido' });
   fs.readFile(f, (e, buf) => {

@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Tatami Live · Overlay OBS</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27%3E%3Ctext y=%27.9em%27 font-size=%2790%27%3E%F0%9F%A5%8B%3C/text%3E%3C/svg%3E">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--accent:#fdd835}
+*,*::before,*::after{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:transparent;font-family:'Oswald','Arial Narrow',Arial,sans-serif;color:#fff}
+body.bg{background:linear-gradient(135deg,#46566b,#222b38 55%,#34463a)}
+/* Lienzo de diseño 1920x1080, se escala al tamaño de la fuente del navegador de OBS */
+#stage{position:absolute;left:0;top:0;width:1920px;height:1080px;transform-origin:0 0}
+.fade{opacity:0;pointer-events:none;transition:opacity .4s ease,transform .5s ease}
+.fade.show{opacity:1;transform:none!important}
+
+/* ---------- Presentación (primeros segundos) ---------- */
+#intro{position:absolute;inset:0;transform:scale(.985)}
+#intro.dim::before{content:'';position:absolute;inset:0;background:rgba(6,9,15,.62);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+#intro>*{position:absolute}
+.brand{left:50%;top:44px;transform:translateX(-50%);background:var(--accent);color:#111;font:700 34px/1 'Oswald',sans-serif;letter-spacing:.16em;padding:12px 30px;border-radius:6px}
+.col{top:230px;width:840px;text-align:center}
+.col.l{left:60px}.col.r{left:1020px}
+.fn{font:500 46px/1 'Oswald',sans-serif;text-transform:uppercase;letter-spacing:.05em;min-height:52px}
+.ln{font:700 120px/1.05 'Oswald',sans-serif;font-style:italic;text-transform:uppercase;white-space:nowrap;text-shadow:0 4px 22px rgba(0,0,0,.5)}
+.ac{width:240px;height:10px;border-radius:5px;margin:16px auto 0}
+.vs{left:900px;width:120px;top:352px;text-align:center;font:600 54px/1 'Oswald',sans-serif;color:rgba(255,255,255,.55)}
+.clubs{left:180px;top:600px;width:1560px;height:68px;border-radius:34px;background:rgba(0,0,0,.58);display:grid;grid-template-columns:1fr 260px 1fr;align-items:center;text-align:center;font:500 38px/1 'Oswald',sans-serif;text-transform:uppercase}
+.clubs i{font-style:normal;color:rgba(255,255,255,.5);font-size:32px}
+.pill{left:180px;width:1560px;height:78px;border-radius:39px;background:rgba(236,239,245,.95);color:#1c1c1c;display:flex;align-items:center;justify-content:center;gap:18px;font:500 40px/1 'Oswald',sans-serif;text-transform:uppercase}
+.pill.cat{top:692px}.pill.rnd{top:786px}
+.pill b{font-weight:700}.pill u{text-decoration:none;color:#999}.pill span{color:#555}
+.evt{left:0;right:0;top:912px;text-align:center;font:500 46px/1 'Oswald',sans-serif;text-transform:uppercase;letter-spacing:.03em;text-shadow:0 3px 14px rgba(0,0,0,.6)}
+
+/* ---------- Marcador inferior ---------- */
+#board,#end{position:absolute;left:210px;bottom:96px;width:1500px;transform:translateY(40px)}
+#board{left:310px;width:1300px}
+.bar{display:grid;grid-template-columns:1fr 230px 1fr;height:70px;border-radius:10px;overflow:hidden;box-shadow:0 6px 22px rgba(0,0,0,.35)}
+.side{display:flex;align-items:stretch;background:rgba(12,14,20,.62);color:#fff}
+.side.s1{flex-direction:row-reverse}
+.nm{flex:1;min-width:0;display:flex;align-items:center;padding:0 22px;font:300 34px/1 'Oswald',sans-serif;letter-spacing:.02em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.s1 .nm{justify-content:flex-end;text-align:right}
+.mini{width:56px;display:grid;grid-template-rows:1fr 1fr;background:rgba(0,0,0,.35);font:400 25px/1 'Oswald',sans-serif;text-align:center}
+.mini b{display:flex;align-items:center;justify-content:center;font-weight:400}
+.mini .adv{color:#2ecc71}.mini .pen{color:#ff5252;border-top:1px solid rgba(255,255,255,.12)}
+.sc{width:98px;display:flex;align-items:center;justify-content:center;background:var(--c,#555);color:#fff;font:500 50px/1 'Oswald',sans-serif;transition:box-shadow .2s}
+.sc.lead{box-shadow:inset 0 0 0 3px var(--accent)}
+.mid{background:rgba(12,14,20,.62);display:flex;align-items:center;justify-content:center;border-left:2px solid rgba(255,255,255,.12);border-right:2px solid rgba(255,255,255,.12)}
+.clk{font:300 48px/1 'Oswald',sans-serif;letter-spacing:.04em}
+.clk.end{color:#ff5252}
+.lbl{position:absolute;left:50%;top:-40px;transform:translateX(-50%);background:rgba(12,14,20,.62);padding:7px 22px;border-radius:7px;font:300 20px/1 'Oswald',sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#ddd;white-space:nowrap}
+.stall{position:absolute;top:-40px;background:rgba(184,150,11,.92);color:#000;padding:6px 16px;border-radius:7px;font:500 20px/1 'Oswald',sans-serif;letter-spacing:.06em;display:none}
+.stall.on{display:block}.stall.s0{left:0}.stall.s1{right:0}
+.info{margin:10px auto 0;width:760px;height:40px;border-radius:20px;background:rgba(12,14,20,.62);display:flex;align-items:center;justify-content:center;gap:12px;font:300 20px/1 'Oswald',sans-serif;text-transform:uppercase;color:#e6e6e6;white-space:nowrap;overflow:hidden}
+.info b{color:#fff;font-weight:400}.info u{text-decoration:none;color:#777}
+
+/* ---------- Ganador ---------- */
+.win{height:118px;border-radius:14px;background:var(--accent);color:#1b8a3a;display:flex;align-items:center;gap:30px;padding:0 36px;box-shadow:0 8px 30px rgba(0,0,0,.45)}
+.win .wl{font:500 26px/1 'Oswald',sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#000;opacity:.7}
+.win .wn{font:700 64px/1 'Oswald',sans-serif;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1;min-width:0}
+.win .wr{background:#000;color:var(--accent);font:600 30px/1 'Oswald',sans-serif;text-transform:uppercase;padding:14px 24px;border-radius:8px;white-space:nowrap}
+.winsub{margin:12px auto 0;width:860px;height:50px;border-radius:25px;background:rgba(14,16,22,.9);display:flex;align-items:center;justify-content:center;font:400 25px/1 'Oswald',sans-serif;text-transform:uppercase;color:#e6e6e6;white-space:nowrap;overflow:hidden;gap:14px}
+.winsub b{color:var(--accent);font-weight:600;font-size:30px}
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="intro" class="fade"></div>
+  <div id="board" class="fade">
+    <div class="stall s0" id="st0"></div><div class="stall s1" id="st1"></div>
+    <div class="lbl" id="lbl" style="display:none">Próximo combate</div>
+    <div class="bar">
+      <div class="side s0"><div class="nm"></div><div class="mini"><b class="adv">0</b><b class="pen">0</b></div><div class="sc">0</div></div>
+      <div class="mid"><div class="clk" id="clk">00:00</div></div>
+      <div class="side s1"><div class="nm"></div><div class="mini"><b class="adv">0</b><b class="pen">0</b></div><div class="sc">0</div></div>
+    </div>
+    <div class="info" id="info"></div>
+  </div>
+  <div id="end" class="fade"></div>
+</div>
+<script>
+(function(){
+  var q=new URLSearchParams(location.search),T=q.get('t'),FC=q.get('c'),FM=q.get('m');
+  var num=function(v,d){var n=parseFloat(v);return isNaN(n)?d:n};
+  var INTRO=num(q.get('intro'),3),END=num(q.get('end'),8),DEMO=q.has('demo'),MAXAGE=45000;
+  if(q.get('bg')==='1'||q.has('bg')&&q.get('bg')!=='0')document.body.classList.add('bg');
+  var $=function(s,r){return(r||document).querySelector(s)};
+  var esc=function(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})};
+  var intro=$('#intro'),board=$('#board'),endEl=$('#end');
+  if(q.get('dim')!=='0')intro.classList.add('dim');
+  var cur=null,recv=0,mode='none',tm=null;
+
+  function fit(){
+    var s=Math.min(innerWidth/1920,innerHeight/1080),st=$('#stage');
+    st.style.transform='scale('+s+')';st.style.left=((innerWidth-1920*s)/2)+'px';st.style.top=((innerHeight-1080*s)/2)+'px';
+  }
+  addEventListener('resize',fit);fit();
+
+  function rgba(h,a){var m=/^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(h||'');return m?'rgba('+parseInt(m[1],16)+','+parseInt(m[2],16)+','+parseInt(m[3],16)+','+a+')':'rgba(90,90,90,'+a+')'}
+  function mmss(s){s=Math.max(0,s);return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')}
+  function setMode(m){
+    mode=m;
+    intro.classList.toggle('show',m==='intro');
+    board.classList.toggle('show',m==='board');
+    endEl.classList.toggle('show',m==='end');
+  }
+
+  /* ---- Presentación ---- */
+  function split(n){var w=String(n).trim().split(/\s+/);if(w.length<2||w[w.length-1].length<=2)return['',String(n).trim()];return[w[0],w.slice(1).join(' ')]}
+  function fs(s){var l=s.length;return l<=8?128:l<=12?100:l<=18?80:l<=26?62:48}
+  function nameHtml(n,color){var p=split(n);return '<div class="fn">'+esc(p[0])+'</div><div class="ln" style="font-size:'+fs(p[1])+'px">'+esc(p[1])+'</div><div class="ac" style="background:'+esc(color)+'"></div>'}
+  function renderIntro(p){
+    var a=p.rows[0],b=p.rows[1];
+    intro.innerHTML='<div class="brand">TATAMI LIVE</div>'+
+      '<div class="col l">'+nameHtml(a.name,a.color)+'</div><div class="vs">VS</div><div class="col r">'+nameHtml(b.name,b.color)+'</div>'+
+      ((a.club||b.club)?'<div class="clubs"><span>'+esc(a.club)+'</span><i>CLUB</i><span>'+esc(b.club)+'</span></div>':'')+
+      '<div class="pill cat">'+esc(p.cat)+'</div>'+
+      '<div class="pill rnd"><b>'+esc(p.round)+'</b><u>·</u><span>Combate #'+esc(p.num)+'</span></div>'+
+      '<div class="evt">'+esc(p.title)+'</div>';
+  }
+
+  /* ---- Marcador ---- */
+  function draw(){
+    if(!cur||mode!=='board')return;
+    var el=(Date.now()-recv)/1000,R=cur.rows,a=R[0],b=R[1];
+    var time=cur.running?Math.max(0,Math.ceil(cur.time-el)):cur.time,L=-1;
+    if(a.pts!==b.pts)L=a.pts>b.pts?0:1;else if(a.adv!==b.adv)L=a.adv>b.adv?0:1;else if(a.pen!==b.pen)L=a.pen<b.pen?0:1;
+    [0,1].forEach(function(i){
+      var r=R[i],side=$('.side.s'+i,board);
+      side.style.setProperty('--c',rgba(r.color,.94));
+      var nm=$('.nm',side);nm.textContent=r.name;nm.style.fontSize=(r.name.length>24?24:r.name.length>17?28:34)+'px';
+      $('.sc',side).textContent=r.pts;$('.sc',side).classList.toggle('lead',L===i);
+      $('.adv',side).textContent=r.adv;$('.pen',side).textContent=r.pen;
+      var sv=r.stOn?Math.max(0,Math.ceil(r.st-el)):0,st=$('#st'+i);
+      st.classList.toggle('on',r.stOn&&sv>0);st.textContent='Stalling '+mmss(sv);
+    });
+    $('#clk').textContent=mmss(time);$('#clk').classList.toggle('end',time===0);
+    var upcoming=!cur.running&&cur.dur&&time>=cur.dur&&!a.pts&&!b.pts&&!a.adv&&!b.adv&&!a.pen&&!b.pen;
+    $('#lbl').style.display=upcoming?'block':'none';
+    $('#info').innerHTML=esc(cur.cat)+'<u>·</u><b>'+esc(cur.round)+'</b><u>·</u>#'+esc(cur.num);
+  }
+  setInterval(draw,200);
+
+  /* ---- Ganador ---- */
+  function renderEnd(p){
+    var w=p.winner,sc=p.score||{a:{pts:0},b:{pts:0}},h='';
+    if(w)h='<div class="win"><div class="wl">Ganador</div><div class="wn">'+esc(w.name)+'</div><div class="wr">Gana por '+esc((p.reason||'').toLowerCase())+'</div></div>';
+    else h='<div class="win"><div class="wl">Resultado</div><div class="wn">'+esc(p.reason||'Empate')+'</div></div>';
+    h+='<div class="winsub">'+esc(p.names[0])+' <b>'+sc.a.pts+'</b> – <b>'+sc.b.pts+'</b> '+esc(p.names[1])+'</div>';
+    endEl.innerHTML=h;
+  }
+
+  /* ---- Control de estados ---- */
+  function onLive(p,age){
+    var isNew=!cur||cur.m!==p.m;
+    cur=p;recv=Date.now()-(age||0);
+    if(!isNew)return;
+    clearTimeout(tm);
+    var left=INTRO*1000-((age||0)+((p.updated||0)-(p.since||p.updated||0)));
+    if(INTRO>0&&left>250){
+      renderIntro(p);setMode('intro');
+      tm=setTimeout(function(){if(mode==='intro'){setMode('board');draw()}},left);
+    }else{setMode('board');draw()}
+  }
+  function onEnd(p){
+    if(!cur||cur.m!==p.m)return;
+    clearTimeout(tm);cur=null;
+    if(END>0){renderEnd(p);setMode('end');tm=setTimeout(function(){setMode('none')},END*1000)}
+    else setMode('none');
+  }
+  function mine(p){return p.t===T&&(!FC||p.c===FC)&&(!FM||p.m===FM)}
+
+  if(DEMO){
+    // Modo demostración: ciclo completo sin necesidad de un combate real (para preparar la escena en OBS)
+    var demo=function(){
+      var now=Date.now(),p={t:'demo',c:'demo',m:'demo'+now,since:now,updated:now,title:'Copa Tatami 2026',cat:'Adultos · Azul · -88,3 kg',round:'Semifinal',num:5,time:300,dur:300,running:false,stdur:20,
+        rows:[{name:'Luchador 1',club:'BJJ',pts:0,adv:0,pen:0,st:0,stOn:false,color:'#d32f2f'},{name:'Luchador 2',club:'NOGI',pts:0,adv:0,pen:0,st:0,stOn:false,color:'#1565c0'}]};
+      onLive(p,0);
+      var step=function(ms,fn){setTimeout(function(){if(cur&&cur.m===p.m){fn();onLive(p,0);recv=Date.now()}},ms)};
+      step(INTRO*1000+1500,function(){});
+      step(INTRO*1000+3500,function(){p.running=true});
+      step(INTRO*1000+6500,function(){p.time=297;p.rows[0].pts=2});
+      step(INTRO*1000+9500,function(){p.time=294;p.rows[0].pts=5;p.rows[0].adv=1;p.rows[1].adv=1;p.rows[1].pen=1});
+      step(INTRO*1000+12500,function(){p.time=291;p.rows[1].stOn=true;p.rows[1].st=20});
+      var endAt=INTRO*1000+16500;
+      setTimeout(function(){onEnd({m:p.m,winner:{name:'Luchador 1',club:'BJJ'},reason:'Puntos',names:['Luchador 1','Luchador 2'],score:{a:{pts:5},b:{pts:0}}})},endAt);
+      setTimeout(demo,endAt+END*1000+2500);
+    };
+    demo();
+  }else{
+    /* Datos reales: conexión en tiempo real + consulta de respaldo cada 2 s */
+    var es=new EventSource('/api/events');
+    es.addEventListener('live',function(e){
+      var p=JSON.parse(e.data);if(!mine(p))return;
+      if(p.ended)onEnd(p);else if(!cur||cur.m===p.m)onLive(p,0);
+    });
+    var poll=function(){
+      if(!T)return;
+      fetch('/api/live',{cache:'no-store'}).then(function(r){return r.json()}).then(function(d){
+        var now=d.now,l=(d.live||[]).filter(function(p){return now-p.updated<MAXAGE&&mine(p)});
+        var same=cur&&l.filter(function(x){return x.m===cur.m})[0];
+        if(cur){
+          if(same){if(same.updated>cur.updated)onLive(same,now-same.updated)}
+          else if(Date.now()-recv>3000){clearTimeout(tm);cur=null;setMode('none')}
+        }else if(l.length&&mode!=='end')onLive(l[0],now-l[0].updated);
+      }).catch(function(){});
+    };
+    setInterval(poll,2000);poll();
+  }
+})();
+</script>
+</body>
+</html>

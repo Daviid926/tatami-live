@@ -124,6 +124,7 @@ body.view .admin{display:none!important}
   <button class="b danger admin" id="delt">Eliminar torneo</button>
   <button class="b pri admin" id="newcat">+ Nueva categoría</button>
   <a class="b" id="livebtn" href="/live" target="_blank">📺 Pantalla en vivo</a>
+  <button class="b admin" id="obsbtn" title="Copia la URL para una fuente de navegador de OBS">🎥 Overlay OBS</button>
   <a class="b" id="pub" href="/?view=1" target="_blank">Vista pública</a>
 </header>
 <div class="layout">
@@ -176,7 +177,7 @@ var S={title:'',categories:[]},sel=decodeURIComponent(location.hash.slice(1)),ma
 var T=new URLSearchParams(location.search).get('t');
 if(!T){try{T=localStorage.getItem('torneo-sel')}catch(e){}}
 
-function toast(m){var t=document.createElement('div');t.className='toast';t.textContent=m;document.body.appendChild(t);setTimeout(function(){t.remove()},3500)}
+function toast(m,ok){var t=document.createElement('div');t.className='toast';if(ok)t.style.background='#2e7d32';t.textContent=m;document.body.appendChild(t);setTimeout(function(){t.remove()},3500)}
 function api(method,url,body){
   // las rutas /api/cat/... y /api/title se envían al torneo seleccionado
   if(url.indexOf('/api/torneos')!==0&&url.indexOf('/api/t/')!==0)url='/api/t/'+T+url.slice(4);
@@ -329,6 +330,12 @@ $('#delt').addEventListener('click',function(){
 window.addEventListener('hashchange',function(){sel=decodeURIComponent(location.hash.slice(1));render()});
 
 $('#title').addEventListener('change',function(e){act(api('POST','/api/title',{title:e.target.value}))});
+$('#obsbtn').addEventListener('click',function(){
+  if(!T){toast('Crea primero un torneo');return}
+  var url=location.origin+'/overlay?t='+T;
+  var ok=function(){toast('URL del overlay copiada: pégala en una fuente de navegador de OBS (1920×1080)',true)};
+  try{navigator.clipboard.writeText(url).then(ok,function(){prompt('Copia esta URL para OBS:',url)})}catch(e){prompt('Copia esta URL para OBS:',url)}
+});
 $('#newcat').addEventListener('click',function(){if(!T){toast('Crea primero un torneo');return}$('#dnew').showModal()});
 $('#cnew-x').addEventListener('click',function(){$('#dnew').close()});
 $('#fnew').addEventListener('submit',function(e){
