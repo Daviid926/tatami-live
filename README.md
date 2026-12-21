@@ -184,6 +184,10 @@ Todas las rutas devuelven JSON. Las que modifican datos requieren la cabecera `x
 - [ ] Impresión del cuadro y del podio en PDF
 - [ ] Asignación de combates a tatamis y orden de combate
 
+## 🤖 Sobre este proyecto
+
+Tatami Live es un proyecto **vibecodeado**: el código se ha generado con ayuda de IA ([Claude](https://claude.ai), de Anthropic) y está **supervisado, probado y mantenido por su autor**, [@Daviid926](https://github.com/Daviid926). Se ha probado con torneos de ejemplo, pero revisa y prueba el cuadro antes de usarlo en un evento real. Los *issues* y *pull requests* son bienvenidos.
+
 ## 📄 Licencia
 
 **GNU Affero General Public License v3.0 only** (`AGPL-3.0-only`). Puedes usarlo, modificarlo y compartirlo. Si ofreces una versión modificada como servicio por red, la licencia te obliga a ofrecer su código fuente a quienes la usen. Texto completo: <https://www.gnu.org/licenses/agpl-3.0.html>. Más detalles en [LICENSE](LICENSE).
